@@ -1,0 +1,159 @@
+{
+  "description": "demo_full_input.py 的全量外部数据配置（数据契约见 readme「外部消费数据」相关章节）。除 request.utterance 外全部字段可选；llm.mode 可被命令行 --real 覆盖。",
+
+  "llm": {
+    "mode": "mock",
+    "_comment": "mock=离线预置响应（确定性可复跑）；real=OpenAI 兼容端点（见 real 段）；none=纯规则无 LLM。responses 的值支持 dict（自动序列化）或 JSON 字符串。",
+    "responses": {
+      "推广": {
+        "label": "clarify_followup",
+        "confidence": 0.62,
+        "trigger_signals": ["预算待定"],
+        "missing_slots": ["预算上限"],
+        "ambiguous_items": [],
+        "suspicious_premises": [],
+        "risk_level": "low",
+        "why": "推广方向已明确，但预算尚未确定",
+        "next_reply": "方便告诉我这次的预算上限吗？我好匹配合适的推广渠道。"
+      },
+      "把那个订单退了": {
+        "label": "clarify_confirm",
+        "confidence": 0.88,
+        "trigger_signals": ["指代不明", "退款不可逆"],
+        "missing_slots": [],
+        "ambiguous_items": [{ "surface": "那个订单", "type": "指代" }],
+        "suspicious_premises": [],
+        "risk_level": "high",
+        "why": "指代不明且退款不可逆",
+        "next_reply": "您是要退订单A（未支付）还是订单B（已支付）？退款后不可撤销。"
+      }
+    },
+    "real": {
+      "model": "/home/models/Qwen3-30B-A3B",
+      "base_url": "http://10.112.2.46:30000/v1",
+      "api_key": "EMPTY",
+      "response_format": { "type": "json_object" }
+    }
+  },
+
+  "agent": {
+    "staged_gate": true,
+    "semantic_gate": false,
+    "llm_label_policy": "adopt",
+    "llm_label_threshold": 0.65
+  },
+
+  "services": {
+    "_comment": "注入函数通道的基线读数：生产中 affect_fn 接情绪识别服务、facts_fn 接业务事实 API；探针可用 state_over 里的 _emotion/_burden/_impatience 逐请求覆盖 affect 基线。",
+    "affect": { "emotion": "neutral", "burden": 0.3, "impatience": 0.1 },
+    "facts": { "uncertainty": 0.05, "items": { "库存": "充足", "物流时效": "48h" } }
+  },
+
+  "request": {
+    "utterance": "帮我看看明天的推广活动还差什么",
+    "trace_id": "full-input",
+    "history": [
+      { "role": "user", "text": "上周的推广效果怎么样", "ts": 1.0 },
+      { "role": "assistant", "text": "转化提升了12%，主要贡献来自线上新客。", "ts": 2.0 },
+      { "role": "user", "text": "预算还剩多少", "ts": 3.0 },
+      { "role": "assistant", "text": "剩余约三成，明细已发到您的工作台。", "ts": 4.0 }
+    ],
+    "profile": { "vip": true },
+    "state": {
+      "task": "marketing",
+      "intent": "plan_promotion",
+      "action": "create_campaign",
+      "required_slots": ["预算", "时长", "地域", "渠道", "人群", "目标"],
+      "slots": { "渠道": "线上", "人群": "新客", "目标": "转化" },
+      "slot_defaults": { "预算": "待定", "时长": "灵活", "地域": "全国" },
+      "action_ready": false,
+      "slots_complete": false,
+      "already_asked_times": 1,
+      "risk_level": 0.2,
+      "irreversible": false,
+      "confirmed": false,
+      "intent_confidence": 0.9,
+      "multi_intents": [],
+      "asr_confidence": 0.95,
+      "user_said_dont_ask": false,
+      "candidate_entities": [],
+      "system_facts": { "会员等级": "黄金", "近30天活动数": 3 },
+      "rule_config": {
+        "high_risk_words": ["删除", "退款", "批量发送"],
+        "low_confidence_threshold": 0.55,
+        "pre_check": [
+          { "patterns": ["就这样定了"], "label": "no_clarify", "why": "用户拍板，直接执行" }
+        ]
+      },
+      "last_agent_question": "您上次问的推广预算定了吗？"
+    },
+    "expect": { "llm_calls": 1 }
+  },
+
+  "probes": [
+    { "name": "PRE  预检短路", "utterance": "就这样定了，帮我提交",
+      "expect_source": "gate", "expect_rule": "PRE", "expect_llm_calls": 0 },
+    { "name": "D01  拒绝追问", "state_over": { "user_said_dont_ask": true },
+      "expect_source": "gate", "expect_rule": "D01", "expect_llm_calls": 0 },
+    { "name": "D01b 负担0.9(普通人也拦)", "state_over": { "_burden": 0.9 },
+      "expect_source": "gate", "expect_rule": "D01", "expect_llm_calls": 0 },
+    { "name": "vip  负担0.7即拦(阈值0.6)", "state_over": { "_burden": 0.7 },
+      "expect_source": "gate", "expect_rule": "D01", "expect_llm_calls": 0 },
+    { "name": "D02  槽满+就绪放行", "utterance": "都填好了，提交吧",
+      "state_over": {
+        "slots": { "渠道": "线上", "人群": "新客", "目标": "转化", "预算": "5万", "时长": "14天", "地域": "全国" },
+        "action_ready": true, "slots_complete": true
+      },
+      "expect_source": "gate", "expect_rule": "D02", "expect_llm_calls": 0 },
+    { "name": "DG1  高风险词(定制词表)", "utterance": "把那个订单退款",
+      "state_over": { "candidate_entities": [
+        { "id": "A", "desc": "订单A尾号1234" }, { "id": "B", "desc": "订单B尾号5678" } ] },
+      "expect_source": "gate", "expect_rule": "DG1", "expect_llm_calls": 0 },
+    { "name": "C01  高风险不可逆", "utterance": "执行这个方案",
+      "state_over": { "risk_level": 0.9, "irreversible": true },
+      "expect_source": "gate", "expect_rule": "C01", "expect_llm_calls": 0 },
+    { "name": "C02  指代多候选", "utterance": "那个怎么处理",
+      "state_over": { "candidate_entities": [
+        { "id": "A", "desc": "订单A尾号1234" }, { "id": "B", "desc": "订单B尾号5678" } ] },
+      "expect_source": "gate", "expect_rule": "C02", "expect_llm_calls": 0 },
+    { "name": "C05  低置信+多意图", "utterance": "帮我处理下明天活动的事情",
+      "state_over": { "intent_confidence": 0.3, "multi_intents": ["办活动", "查报表"] },
+      "expect_source": "gate", "expect_rule": "C05", "expect_llm_calls": 0 },
+    { "name": "F01  缺槽(去掉默认值)", "state_over": { "slot_defaults": {} },
+      "expect_source": "gate", "expect_rule": "F01", "expect_llm_calls": 0 },
+
+    { "name": "非vip 负担0.7不拦→LLM", "utterance": "帮我看看后天推广活动还差什么",
+      "state_over": { "_burden": 0.7 }, "profile": {},
+      "expect_source": ["threshold", "llm_label", "llm"], "expect_llm_calls": 1 },
+    { "name": "confirmed=True DG1豁免→LLM", "utterance": "把订单退了",
+      "state_over": { "confirmed": true },
+      "expect_source": ["llm_label", "llm", "threshold"], "expect_llm_calls": 1 }
+  ],
+
+  "dialog": {
+    "_comment": "detection 风格入口：DialogState 十字段 + other_context（并入 system_facts → prompt）。注意 DialogState 没有 slot_defaults 通道 → 未填必填槽直接触发 F01。",
+    "latest": "帮我看看明天的推广活动还差什么",
+    "state": {
+      "intent": "plan_promotion",
+      "slots": { "渠道": "线上", "人群": "新客", "目标": "转化" },
+      "required_slots": ["预算", "时长", "地域", "渠道", "人群", "目标"],
+      "candidate_entities": [],
+      "system_facts": { "会员等级": "黄金", "_profile": { "vip": true } },
+      "confirmed": false,
+      "risk_level": "low",
+      "last_agent_question": "您上次问的推广预算定了吗？",
+      "history": [
+        { "role": "user", "content": "上周的推广效果怎么样" },
+        { "role": "agent", "content": "转化提升了12%。" }
+      ],
+      "rule_config": {
+        "pre_check": [
+          { "patterns": ["就这样定了"], "label": "no_clarify", "why": "拍板" }
+        ]
+      }
+    },
+    "other_context": { "渠道政策": "大促期间需报备" },
+    "expect_rule": "F01",
+    "expect_llm_calls": 0
+  }
+}

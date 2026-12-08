@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "clarify-agent"
+description = "多轮对话澄清决策智能体：core 确定性框架 × detection LLM 识别器"
+requires-python = ">=3.9"
+readme = "readme.md"
+dynamic = ["version"]
+
+[tool.setuptools.dynamic]
+version = { attr = "clarify_agent.__version__" }
+
+# 仓库根目录即包目录（clarify_agent/__init__.py 在根），用 package-dir 映射。
+# _vendor（openai 全栈）与 config 示例按 package-data 打包——pip 安装后
+# 离线可用，真实 LLM 模式无需另装 openai。
+[tool.setuptools]
+package-dir = { "clarify_agent" = "." }
+packages = [
+    "clarify_agent",
+    "clarify_agent.core",
+    "clarify_agent.detection",
+    "clarify_agent.integration",
+]
+include-package-data = false
+
+[tool.setuptools.package-data]
+clarify_agent = ["_vendor/**", "config/*.json", "sample_input.json"]
