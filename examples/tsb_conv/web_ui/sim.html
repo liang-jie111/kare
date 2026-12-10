@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KARE 对话模拟器</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --line:#e2e5ea; --text:#24292f; --muted:#6b7280;
+          --accent:#2f6fed; --ok:#16a34a; --bad:#dc2626; --warn:#f59e0b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+         background:var(--bg); color:var(--text); }
+  .wrap { max-width:860px; margin:0 auto; padding:20px; }
+  h1 { font-size:20px; margin:0 0 14px; }
+  .controls { display:flex; flex-wrap:wrap; gap:10px 14px; align-items:flex-end;
+              background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 14px; }
+  .controls label { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--muted); }
+  .controls input, .controls select { min-width:150px; padding:5px 8px; font-size:13px;
+              border:1px solid var(--line); border-radius:6px; background:#fff; }
+  #env_base { min-width:230px; }
+  #max_turns { min-width:64px; }
+  button { padding:6px 16px; font-size:13px; border:none; border-radius:6px; cursor:pointer; }
+  #run { background:var(--accent); color:#fff; font-weight:600; }
+  #run:disabled { opacity:.5; cursor:not-allowed; }
+  #clear { background:#eef0f3; color:var(--text); }
+  .status { margin:10px 2px; font-size:13px; color:var(--muted); min-height:18px; }
+  .turn { background:var(--card); border:1px solid var(--line); border-radius:8px;
+          padding:10px 14px; margin-bottom:10px; }
+  .t-head { font-size:12px; color:var(--muted); margin-bottom:6px; display:flex; gap:6px; align-items:center; }
+  .tag { padding:1px 7px; border-radius:10px; background:#eef0f3; font-size:11px; }
+  .tag.ok { background:#e8f7ee; color:var(--ok); }
+  .tag.bad { background:#fdeaea; color:var(--bad); }
+  .msg { margin:3px 0; font-size:14px; line-height:1.5; }
+  .msg.customer { color:var(--muted); }
+  .msg.agent { font-weight:500; }
+  details.debug { margin-top:6px; }
+  details.debug summary { font-size:12px; color:var(--accent); cursor:pointer; }
+  details.debug pre { background:#f3f4f6; padding:8px; border-radius:6px; font-size:11px;
+                      overflow-x:auto; white-space:pre-wrap; word-break:break-all; }
+  .eval { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px; }
+  /* !important：压过 .controls label { display:flex } 等更高优先级选择器 */
+  .hidden { display:none !important; }
+  .batch { margin-top:20px; }
+  .batch h2 { font-size:16px; margin:0 0 10px; }
+  .batch .controls { margin-bottom:6px; }
+  #seed_range { min-width:140px; }
+  .eval h2 { margin:0 0 8px; font-size:16px; }
+  .score { font-size:15px; margin-bottom:4px; }
+  .score b { font-size:22px; color:var(--accent); }
+  .meta { font-size:12px; color:var(--muted); margin-bottom:10px; }
+  .dim { display:flex; align-items:center; gap:8px; margin:5px 0; font-size:13px; }
+  .dim span { width:190px; }
+  .bar { flex:1; height:12px; background:#eef0f3; border-radius:6px; overflow:hidden; }
+  .fill { height:100%; background:var(--ok); }
+  .fill.warn { background:var(--warn); }
+  .dim b { width:30px; text-align:right; }
+  .problems ul { margin:6px 0; padding-left:20px; font-size:13px; }
+  .summary { margin-top:8px; font-size:13px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>KARE 对话模拟器</h1>
+  <div class="controls">
+    <label>用户模拟服务
+      <input id="env_base" value="http://10.112.2.46:8094" spellcheck="false">
+    </label>
+    <label>模式
+      <select id="simulator">
+        <option value="probe">probe（自由客户）</option>
+        <option value="journey">journey（剧本）</option>
+      </select>
+    </label>
+    <label id="persona_label">画像
+      <select id="persona"></select>
+    </label>
+    <label id="chain_label" class="hidden">剧本
+      <select id="chain"></select>
+    </label>
+    <label id="seed_label">首问
+      <select id="seed"></select>
+    </label>
+    <label>最大轮数
+      <input id="max_turns" type="number" value="12" min="1" max="30">
+    </label>
+    <button id="run">▶ 开始一通模拟</button>
+    <button id="clear">清空</button>
+  </div>
+  <div id="status" class="status">就绪</div>
+  <div id="turns"></div>
+  <div id="eval" class="eval hidden"></div>
+
+  <div class="batch">
+    <h2 id="batch_title">批量跑全部首问（导出 xlsx）</h2>
+    <div class="controls">
+      <label>最大轮数
+        <input id="batch_max_turns" type="number" value="12" min="1" max="30">
+      </label>
+      <label>并发
+        <input id="concurrency" type="number" value="4" min="1" max="16">
+      </label>
+      <label id="seed_range_label">首问范围
+        <input id="seed_range" placeholder="空=全部，如 0-20" value="">
+      </label>
+      <button id="run_all">▶ 批量跑全部并导出 xlsx</button>
+    </div>
+    <div id="batch_status" class="status">就绪</div>
+  </div>
+</div>
+<script src="/static/sim.js?v=2"></script>
+</body>
+</html>

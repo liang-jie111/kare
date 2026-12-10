@@ -1,0 +1,281 @@
+{
+  "talker": "smart_talker",
+  "llm": {
+    "provider": "bedrock",
+    "base_url": "https://bedrock-runtime.us-west-2.amazonaws.com",
+    "model_id": "deepseek.v3-v1:0",
+    "api_key": "",
+    "temperature": 0,
+    "max_tokens": 4096,
+    "proxy": "http://10.193.204.1:8080",
+    "proxy_retries": 3,
+    "proxy_trust_env": false,
+    "retry_enabled": true,
+    "max_retries": 2,
+    "retry_backoff": 0.2,
+    "retry_on_status": [
+      429,
+      500,
+      502,
+      503,
+      504
+    ]
+  },
+  "llm_bedrock": {
+    "provider": "bedrock",
+    "base_url": "https://bedrock-runtime.us-west-2.amazonaws.com",
+    "model_id": "deepseek.v3-v1:0",
+    "api_key": "",
+    "temperature": 0,
+    "max_tokens": 4096,
+    "proxy": "http://10.193.204.1:8080",
+    "proxy_retries": 3,
+    "proxy_trust_env": false,
+    "retry_enabled": true,
+    "max_retries": 2,
+    "retry_backoff": 0.2,
+    "retry_on_status": [
+      429,
+      500,
+      502,
+      503,
+      504
+    ]
+  },
+  "llm_guard": {
+    "provider": "openai",
+    "model_url": "http://10.112.2.46:8000/v1",
+    "model_name": "Qwen3-30B-A3B-Instruct-2507",
+    "api_key": "EMPTY",
+    "temperature": 0,
+    "max_tokens": 4096,
+    "retry_enabled": true,
+    "max_retries": 2,
+    "retry_backoff": 0.2,
+    "retry_on_status": [
+      429,
+      500,
+      502,
+      503,
+      504
+    ],
+    "extra_body": {
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    }
+  },
+  "llm_generate": {
+    "provider": "openai",
+    "model_url": "http://10.112.2.46:8000/v1",
+    "model_name": "Qwen3-30B-A3B-Instruct-2507",
+    "api_key": "EMPTY",
+    "temperature": 0,
+    "max_tokens": 4096,
+    "retry_enabled": true,
+    "max_retries": 2,
+    "retry_backoff": 0.2,
+    "retry_on_status": [
+      429,
+      500,
+      502,
+      503,
+      504
+    ],
+    "extra_body": {
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    }
+  },
+  "embedding": {
+    "provider": "openai",
+    "model_name": "Qwen3-Embedding-0.6B",
+    "model_url": "http://10.112.2.46:8105/v1/embeddings",
+    "api_key": "EMPTY",
+    "batch_size": 32
+  },
+  "es": {
+    "url": "http://10.112.2.46:9200",
+    "index_name": "tsb_reply_examples",
+    "vec_dims": 1024,
+    "min_score": 0.0
+  },
+  "semantic_cache": {
+    "available_semantic_cache": [],
+    "session_semantic_cache": {
+      "available": [
+        "generated"
+      ],
+      "dimension": 1024,
+      "max_size": 1000,
+      "ttl": 300,
+      "similarity_threshold": 0.65,
+      "extract_pitfall": false,
+      "put_gen_embedding": "context",
+      "knowledge_pitfall_cache_prompt_file": "examples/tsb_conv/prompts/reasoner/knowledge_pitfall_cache.md",
+      "generated_answer_available_prompt": "examples/tsb_conv/prompts/talker/generated_answer_available_v2.md",
+      "remote_retriever": {
+        "endpoint": "http://10.112.2.46:18805/krep_search",
+        "mode": "vct",
+        "top_k": 5,
+        "if_rerank": true,
+        "project_id": "TSBV5",
+        "selected_vector": [
+          "text_vector"
+        ]
+      }
+    },
+    "global_semantic_cache": {
+      "dimension": 1024,
+      "max_size": 1500,
+      "ttl": 86400,
+      "similarity_threshold": 0.87,
+      "db_jsonl_path": "examples/tsb_conv/datas/global_semantic_cache.jsonl"
+    },
+    "knowledge_reuse_semantic_cache": {
+      "dimension": 1024,
+      "max_size": 100,
+      "ttl": 86400,
+      "similarity_threshold": 0.8
+    }
+  },
+  "rag": {
+    "prompt_file": "examples/tsb_conv/prompts/talker/rag_gen_smart_slim.md",
+    "smart_gen_prompt_file": "examples/tsb_conv/prompts/talker/rag_gen_smart_slim.md",
+    "query_rewrite_prompt_file": "examples/tsb_conv/prompts/talker/query_rewrite.md",
+    "top_k": 5,
+    "doc_max": 5,
+    "content_max_len": 800,
+    "system_instruction": "你是一名日系银行客服，请依据候选知识准确回答用户问题。",
+    "infer_window_turns": 3,
+    "infer_confidence": 0.7
+  },
+  "quality": {
+    "enable_judge": true,
+    "kc_type": "simple_kc",
+    "simple_kc_prompt_file": "examples/tsb_conv/prompts/talker/simple_kc.md",
+    "simple_queries_prompt_file": "examples/tsb_conv/prompts/talker/simple_queries_detector.md",
+    "simple_incomplete_prompt_file": "examples/tsb_conv/prompts/talker/simple_incomplete_gen.md",
+    "knowledge_complete_prompt_file": "examples/tsb_conv/prompts/talker/knowledge_complete.md",
+    "relevance_system_file": "examples/tsb_conv/prompts/talker/relevance_system.md",
+    "relevance_user_file": "examples/tsb_conv/prompts/talker/relevance_user.md",
+    "incomplete_prompt_file": "examples/tsb_conv/prompts/talker/kc_incomplete.md",
+    "enable_hallucination": false,
+    "hallucination_prompt_file": "examples/tsb_conv/prompts/talker/hallucination_v3_slim.md",
+    "hallucination_llm_key": "llm_bedrock",
+    "enable_claim_support": false,
+    "claim_split_prompt_file": "examples/tsb_conv/prompts/talker/claim_split.md",
+    "claim_verdict_prompt_file": "examples/tsb_conv/prompts/talker/claim_verdict.md",
+    "claim_relevance_verdict_prompt_file": "examples/tsb_conv/prompts/talker/claim_verdict_relevance.md",
+    "enable_claim_repair": true,
+    "claim_repair_prompt_file": "examples/tsb_conv/prompts/talker/claim_repair.md",
+    "enable_knowledge_select": false,
+    "knowledge_select_prompt_file": "examples/tsb_conv/prompts/talker/knowledge_select.md",
+    "knowledge_select_llm_key": "llm_bedrock",
+    "knowledge_select_top_k": 4,
+    "knowledge_select_backfill_all": false,
+    "enable_consistency_review": false,
+    "consistency_review_prompt_file": "examples/tsb_conv/prompts/reasoner/consistency_review.md",
+    "enable_relevance": false
+  },
+  "cdbr": {
+    "enable": false,
+    "retrieval_rounds": 2,
+    "extra_top_k": 8,
+    "candidate_top_k": 20,
+    "fuse_cap": 12,
+    "incremental_prompt_file": "examples/tsb_conv/prompts/talker/answerability_incremental.md"
+  },
+  "reflective_retrieval": {
+    "enable": true,
+    "selection_pool_top_k": 8,
+    "simple": {
+      "top_k": 5,
+      "wait_time": 3,
+      "supplement_gate": true,
+      "hold_message": "少々お待ちください。関連資料を確認しております。",
+      "handoff_message": "大変申し訳ございません。このご質問は私には少し難しいようです。人工客服にお繋ぎいたします。",
+      "speculative_gen": true
+    }
+  },
+  "reasoner": {
+    "enabled_tasks": [],
+    "summary_prompt_file": "examples/tsb_conv/prompts/reasoner/context_summary.md",
+    "milestone_state_prompt_file": "examples/tsb_conv/prompts/reasoner/milestone_state.md",
+    "reflection_prompt_file": "examples/tsb_conv/prompts/reasoner/reflection.md",
+    "infer_prompt_file": "examples/tsb_conv/prompts/reasoner/infer.md",
+    "next_step_prompt_file": "examples/tsb_conv/prompts/reasoner/next_step.md",
+    "knowledge_pitfall_prompt_file": "examples/tsb_conv/prompts/reasoner/knowledge_pitfall.md",
+    "retrieve_hint_prompt_file": "examples/tsb_conv/prompts/reasoner/retrieve_hint.md",
+    "retrieve_mode": "recovered",
+    "retrieve_window_turns": 2,
+    "semantic_cache_file": [
+      "examples/tsb_conv/prompts/reasoner/semantic_cache_pred.md",
+      "examples/tsb_conv/prompts/reasoner/semantic_cache_gen_v1.md"
+    ],
+    "pre_semantic_cache_file": [
+      "examples/tsb_conv/prompts/reasoner/semantic_cache_pred_v1.md",
+      "examples/tsb_conv/prompts/reasoner/semantic_cache_gen_v1.md"
+    ],
+    "theme_trajectory_prompt_file": "examples/tsb_conv/prompts/reasoner/theme_trajectory.md",
+    "session_state_card_prompt_file": "examples/tsb_conv/prompts/reasoner/session_state_card.md",
+    "session_state_card_interval": 2,
+    "query_understanding_prompt_file": "examples/tsb_conv/prompts/reasoner/query_understanding.md",
+    "stance_ledger_prompt_file": "examples/tsb_conv/prompts/reasoner/stance_ledger.md",
+    "decomposition_plan_file": [
+      "examples/tsb_conv/prompts/reasoner/decomposition_plan.md",
+      "examples/tsb_conv/prompts/reasoner/decomposition_aggregate.md"
+    ],
+    "gap_telemetry_file": "examples/tsb_conv/datas/turn_telemetry.jsonl"
+  },
+  "non_biz_intent": {
+    "prompt_dir": "examples/tsb_conv/prompts/guard"
+  },
+  "retriever": {
+    "source": "kg_service",
+    "embed_field": "question",
+    "kg_service": {
+      "endpoint": "http://10.112.2.46:18804/query",
+      "top_k": -1,
+      "mode": "G-global",
+      "project_id": [
+        "TSBV2",
+        "TSBV4"
+      ],
+      "timeout": 12.0,
+      "query_config": {
+        "need_entity_desc": false,
+        "need_entity_selection": false,
+        "prompt_format": "structured",
+        "cosine_threshold": 0.1,
+        "edge_top_k": 30,
+        "topk_onehop_entity": 8,
+        "only_topk_entity_forhop": false,
+        "need_community_forhop": false,
+        "community_top_k": 10,
+        "two_hop_rawrank_top_k": 50,
+        "two_hop_bge_top_k": 0
+      }
+    }
+  },
+  "clarify": {
+    "enabled": false,
+    "compose": "parallel",
+    "agent": {
+      "semantic_mode": "detection",
+      "llm_label_policy": "adopt",
+      "llm_label_threshold": 0.65,
+      "staged_gate": true
+    },
+    "rule_config": {
+      "high_risk_words": [
+        "解約",
+        "退会",
+        "キャンセル",
+        "振込",
+        "払い戻し"
+      ]
+    }
+  }
+}
