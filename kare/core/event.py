@@ -80,7 +80,15 @@ class EventBus:
         return await self._queue.get()
 
     def task_done(self) -> None:
-        """标记一个事件已处理完成（消费循环在 handler 完成后调用）。"""
+        """标记一个事件已处理完成（消费循环在 handler 完成后调用）。
+
+        注意它**不认事件类型**：这是 asyncio.Queue 的"未完成计数减一"语义，
+        确认的是**当前消费者最近一次 `get()`/`get_nowait()` 取出的那条事件**
+        （即 scheduler/manager.py 里 `_on_event(event)` 处理完的那条，任何事件
+        类型都一样），而不是 `EventType` 里的某个特定事件。因此必须与 `get()`
+        一一配对：先 get 再 task_done，且每条取出的只能确认一次，否则
+        `task_done()` 会抛 ValueError（get 与 task_done 次数不匹配）。
+        """
         self._queue.task_done()
 
     # ---- 诊断 ----
